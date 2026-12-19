@@ -12,6 +12,9 @@ A full-stack Flask web app that uses your trained VGG-16 model to detect plant d
 ### 2. Disease Detection Page
 ![Detection Page](./detect%20ss.png)
 
+### 5. Kisan AI Chatbot
+![Kisan AI Chatbot](./Screenshot%202026-12-19%20220507.png)
+
 ### 3. Dashboard
 ![Dashboard](./dashboard%20ss.png)
 
