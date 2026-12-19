@@ -2,7 +2,23 @@
 
 A full-stack Flask web app that uses your trained VGG-16 model to detect plant diseases from leaf photos in real-time.
 
----
+
+
+## Screenshots
+
+### 1. Home Page
+![Home Page](./home%20ss.png)
+
+### 2. Disease Detection Page
+![Detection Page](./detect%20ss.png)
+
+### 3. Dashboard
+![Dashboard](./dashboard%20ss.png)
+
+### 4. Shop Page
+![Shop Page](./shop%20ss.png)
+
+
 
 ## 📁 Project Structure
 
