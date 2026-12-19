@@ -1,0 +1,596 @@
+{% extends "base.html" %}
+{% block title %}Kisan Shop — Pesticides & Farm Supplies{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── SHOP PAGE ── */
+.shop-hero{background:linear-gradient(135deg,var(--g9),var(--g7));padding:3.5rem 1.5rem 2.5rem;text-align:center;margin-top:62px}
+.shop-hero h1{font-family:'Fraunces',serif;color:#fff;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:700;margin-bottom:.5rem}
+.shop-hero p{color:rgba(255,255,255,.7);font-size:.95rem;max-width:500px;margin:0 auto 1.5rem}
+.shop-search-bar{display:flex;max-width:480px;margin:0 auto;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);border-radius:12px;overflow:hidden}
+.shop-search-bar input{flex:1;background:transparent;border:none;padding:.7rem 1rem;color:#fff;font-family:'Outfit',sans-serif;font-size:.9rem;outline:none}
+.shop-search-bar input::placeholder{color:rgba(255,255,255,.5)}
+.shop-search-bar button{background:var(--g4);border:none;padding:.7rem 1.1rem;color:var(--g9);cursor:pointer;font-size:1.1rem;transition:background .2s}
+.shop-search-bar button:hover{background:var(--g3)}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:.5rem;overflow-x:auto;padding:1rem 0;scrollbar-width:none;flex-wrap:wrap}
+.filter-bar::-webkit-scrollbar{display:none}
+.filter-btn{padding:.4rem 1rem;border-radius:20px;border:1.5px solid var(--g2);background:var(--warm);font-size:.8rem;font-weight:600;color:var(--txt2);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:'Outfit',sans-serif}
+.filter-btn:hover,.filter-btn.active{background:var(--g5);color:#fff;border-color:var(--g5)}
+
+/* ── PRODUCTS GRID ── */
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.2rem;margin-top:.5rem}
+.product-card{background:var(--warm);border:1px solid var(--border);border-radius:18px;overflow:hidden;transition:all .25s;cursor:pointer}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(20,70,25,.12);border-color:var(--g3)}
+.product-img{height:160px;display:flex;align-items:center;justify-content:center;font-size:4rem;background:linear-gradient(135deg,var(--g1),var(--cream));position:relative}
+.product-badge{position:absolute;top:10px;right:10px;background:var(--g5);color:#fff;padding:.2rem .6rem;border-radius:20px;font-size:.7rem;font-weight:700}
+.product-badge.offer{background:#e67e22}
+.product-badge.new{background:#8e44ad}
+.product-body{padding:1rem}
+.product-category{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g5);margin-bottom:.3rem}
+.product-name{font-family:'Fraunces',serif;font-size:1rem;font-weight:700;color:var(--g9);margin-bottom:.25rem;line-height:1.3}
+.product-desc{font-size:.78rem;color:var(--txt3);line-height:1.5;margin-bottom:.8rem}
+.product-price-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.product-price{font-size:1.1rem;font-weight:700;color:var(--g7);font-family:'Fraunces',serif}
+.product-mrp{font-size:.78rem;color:var(--txt3);text-decoration:line-through;margin-left:4px}
+.product-discount{background:#fef3c7;color:#92400e;font-size:.72rem;font-weight:700;padding:.15rem .5rem;border-radius:6px}
+.add-to-cart{width:100%;padding:.55rem;background:var(--g5);color:#fff;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s}
+.add-to-cart:hover{background:var(--g6)}
+.add-to-cart.added{background:var(--g7)}
+.product-rating{display:flex;align-items:center;gap:3px;font-size:.75rem;color:var(--txt3);margin-bottom:.6rem}
+.product-rating .stars{color:#f59e0b}
+
+/* ── CART SIDEBAR / FLOATING ── */
+.cart-fab{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--g6);color:#fff;width:56px;height:56px;border-radius:50%;border:none;font-size:1.4rem;cursor:pointer;box-shadow:0 4px 20px rgba(45,122,55,.4);z-index:300;display:flex;align-items:center;justify-content:center;transition:all .22s}
+.cart-fab:hover{background:var(--g7);transform:scale(1.07)}
+.cart-badge{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;width:20px;height:20px;border-radius:50%;font-size:.68rem;font-weight:700;display:flex;align-items:center;justify-content:center;display:none}
+.cart-sidebar{position:fixed;right:0;top:0;bottom:0;width:340px;background:var(--warm);border-left:1px solid var(--border);box-shadow:-8px 0 32px rgba(0,0,0,.12);z-index:500;transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column}
+.cart-sidebar.open{transform:translateX(0)}
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:499;display:none}
+.cart-overlay.show{display:block}
+.cart-header{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.cart-header h3{font-family:'Fraunces',serif;font-size:1.1rem;color:var(--g9)}
+.cart-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--txt2)}
+.cart-items{flex:1;overflow-y:auto;padding:1rem}
+.cart-empty{text-align:center;padding:3rem 1rem;color:var(--txt3)}
+.cart-empty-icon{font-size:3rem;display:block;margin-bottom:.8rem}
+.cart-item{display:flex;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--border)}
+.cart-item-icon{width:44px;height:44px;background:var(--g1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.cart-item-info{flex:1}
+.cart-item-name{font-size:.85rem;font-weight:600;color:var(--g9);margin-bottom:.2rem}
+.cart-item-price{font-size:.82rem;color:var(--g6);font-weight:700}
+.cart-item-controls{display:flex;align-items:center;gap:.4rem;margin-top:.3rem}
+.qty-btn{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--g2);background:transparent;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--g6);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.qty-btn:hover{background:var(--g5);color:#fff;border-color:var(--g5)}
+.qty-display{font-size:.85rem;font-weight:700;color:var(--g9);min-width:20px;text-align:center}
+.remove-item{background:none;border:none;color:#ef4444;cursor:pointer;font-size:.8rem;margin-left:auto;padding:.2rem .4rem;border-radius:4px}
+.remove-item:hover{background:#fef2f2}
+.cart-footer{padding:1rem 1.5rem;border-top:1px solid var(--border)}
+.cart-total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.cart-total-label{font-size:.88rem;color:var(--txt2);font-weight:600}
+.cart-total-price{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:700;color:var(--g7)}
+.checkout-btn{width:100%;padding:.75rem;background:var(--g5);color:#fff;border:none;border-radius:11px;font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .2s;box-shadow:0 4px 14px rgba(61,158,71,.3)}
+.checkout-btn:hover{background:var(--g6)}
+
+/* ── CHECKOUT MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.show{display:flex}
+.modal{background:var(--warm);border-radius:20px;padding:2rem;width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.modal h3{font-family:'Fraunces',serif;font-size:1.3rem;color:var(--g9);margin-bottom:1.2rem}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--txt2);margin-bottom:.35rem}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:.65rem .9rem;border:1.5px solid var(--g2);border-radius:9px;font-family:'Outfit',sans-serif;font-size:.88rem;background:var(--cream);color:var(--txt);outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--g5)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.order-summary{background:var(--g1);border:1px solid var(--g2);border-radius:12px;padding:1rem;margin:.8rem 0}
+.order-summary-title{font-size:.8rem;font-weight:700;color:var(--g7);margin-bottom:.6rem}
+.order-line{display:flex;justify-content:space-between;font-size:.82rem;color:var(--txt2);margin-bottom:.3rem}
+.order-line.total{font-weight:700;color:var(--g7);border-top:1px solid var(--g2);padding-top:.4rem;margin-top:.3rem}
+.modal-btns{display:flex;gap:.6rem;margin-top:1rem}
+.modal-btn{flex:1;padding:.65rem;border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;border:none;cursor:pointer}
+.modal-btn.secondary{background:var(--cream);color:var(--txt2);border:1.5px solid var(--g2)}
+.modal-btn.primary{background:var(--g5);color:#fff}
+
+/* ORDER SUCCESS */
+.order-success{text-align:center;padding:1rem 0}
+.order-success-icon{font-size:4rem;display:block;margin-bottom:1rem}
+.order-success h3{font-family:'Fraunces',serif;font-size:1.4rem;color:var(--g9);margin-bottom:.4rem}
+.order-success p{color:var(--txt2);font-size:.88rem;line-height:1.6}
+.order-id{background:var(--g1);border:1px solid var(--g2);border-radius:8px;padding:.5rem 1rem;display:inline-block;font-weight:700;color:var(--g7);margin:.8rem 0;font-size:.95rem}
+
+@media(max-width:768px){.cart-sidebar{width:100%}.products-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.product-img{height:120px;font-size:2.5rem}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- CART OVERLAY -->
+<div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-sidebar" id="cart-sidebar">
+  <div class="cart-header">
+    <h3>🛒 आपकी Cart</h3>
+    <button class="cart-close" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items">
+    <div class="cart-empty">
+      <span class="cart-empty-icon">🛒</span>
+      <p>Cart खाली है।<br>Products जोड़ें!</p>
+    </div>
+  </div>
+  <div class="cart-footer" id="cart-footer" style="display:none">
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-price" id="cart-total">₹0</span>
+    </div>
+    <div style="font-size:.72rem;color:var(--txt3);margin-bottom:.7rem">🚚 Free delivery on orders above ₹499</div>
+    <button class="checkout-btn" onclick="openCheckout()">🛒 Checkout करें</button>
+  </div>
+</div>
+
+<!-- CART FAB -->
+<button class="cart-fab" onclick="openCart()">
+  🛒
+  <span class="cart-badge" id="cart-badge">0</span>
+</button>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" id="checkout-modal">
+  <div class="modal" id="checkout-content">
+    <h3>📦 Order Details भरें</h3>
+    <div class="form-row">
+      <div class="form-group"><label>पूरा नाम *</label><input id="ord-name" placeholder="Ramesh Kumar" required></div>
+      <div class="form-group"><label>Mobile *</label><input id="ord-phone" placeholder="98765 43210" required></div>
+    </div>
+    <div class="form-group"><label>पूरा पता *</label><textarea id="ord-addr" placeholder="गांव/मोहल्ला, जिला, राज्य..." style="height:70px" required></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Pincode *</label><input id="ord-pin" placeholder="462001" maxlength="6" required></div>
+      <div class="form-group"><label>Payment</label>
+        <select id="ord-payment">
+          <option value="cod">Cash on Delivery 💵</option>
+          <option value="upi">UPI / PhonePe 📱</option>
+          <option value="card">Debit/Credit Card 💳</option>
+        </select>
+      </div>
+    </div>
+    <div class="order-summary" id="order-summary"></div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeCheckout()">← Back</button>
+      <button class="modal-btn primary" onclick="placeOrder()">✅ Order Place करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP HERO -->
+<div class="shop-hero">
+  <div class="section-tag" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.25);color:#fff">🛒 Kisan Shop</div>
+  <h1>किसान की दुकान</h1>
+  <p>सर्वोत्तम कीटनाशक, फफूंदनाशक और खाद — सीधे आपके खेत तक<br>Best pesticides, fungicides & fertilizers delivered to your farm</p>
+  <div class="shop-search-bar">
+    <input type="text" id="search-input" placeholder="खोजें — gehu, tomato, pesticide..." oninput="filterProducts()">
+    <button>🔍</button>
+  </div>
+</div>
+
+<!-- MAIN SHOP -->
+<div class="page-wrap" style="padding-top:2rem">
+  <div class="container">
+
+    <!-- DETECTION RECOMMENDATION BANNER (shown if arrived from disease scan) -->
+    <div id="detection-banner" style="display:none;background:linear-gradient(135deg,#fef3c7,#fff7ed);border:1.5px solid #f59e0b;border-radius:14px;padding:1rem 1.3rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">
+      <span style="font-size:1.5rem">🔬</span>
+      <div style="flex:1">
+        <div style="font-weight:700;color:#92400e;font-size:.88rem">Detection-Based Recommendation</div>
+        <div id="detection-disease-name" style="font-size:.8rem;color:#b45309">Showing pesticides recommended for your detected disease</div>
+      </div>
+      <button onclick="clearDetectionFilter()" style="background:#f59e0b;color:#fff;border:none;padding:.3rem .8rem;border-radius:8px;font-size:.78rem;cursor:pointer;font-weight:600">✕ Clear Filter</button>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-cat="all" onclick="filterByCategory(this,'all')">🌿 All Products</button>
+      <button class="filter-btn" data-cat="disease" onclick="filterByCategory(this,'disease')" style="border-color:#ef4444;color:#ef4444" title="Recommended based on disease detection">🔬 Disease Linked</button>
+      <button class="filter-btn" data-cat="fungicide" onclick="filterByCategory(this,'fungicide')">🍄 Fungicide (फफूंदनाशक)</button>
+      <button class="filter-btn" data-cat="insecticide" onclick="filterByCategory(this,'insecticide')">🐛 Insecticide (कीटनाशक)</button>
+      <button class="filter-btn" data-cat="fertilizer" onclick="filterByCategory(this,'fertilizer')">🌱 Fertilizer (खाद)</button>
+      <button class="filter-btn" data-cat="herbicide" onclick="filterByCategory(this,'herbicide')">🌾 Herbicide (खरपतवार)</button>
+      <button class="filter-btn" data-cat="bio" onclick="filterByCategory(this,'bio')">🍃 Bio / Organic</button>
+      <button class="filter-btn" data-cat="seed" onclick="filterByCategory(this,'seed')">🌰 Seeds (बीज)</button>
+      <button class="filter-btn" data-cat="wishlist" onclick="filterByCategory(this,'wishlist')">❤️ Saved</button>
+    </div>
+
+    <!-- PRODUCTS GRID -->
+    <div class="products-grid" id="products-grid"></div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── STATE (products now come from the database via /api/products) ──
+let PRODUCTS = [];
+let FREE_ABOVE = 499, DELIVERY_FEE = 49;
+const LOGGED_IN = {{ 'true' if session.get('user_id') else 'false' }};
+let wishlist = new Set();
+let recommendedIds = null;      // set when arriving from a disease scan
+let cart = {};
+let currentFilter = 'all';
+let searchTerm = '';
+let CHECKOUT_HTML = '';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function saveCart(){
+  try{ localStorage.setItem('ls_cart', JSON.stringify(Object.values(cart).map(c=>({id:c.product.id, qty:c.qty})))); }catch(e){}
+}
+function loadSavedCart(){
+  try{
+    JSON.parse(localStorage.getItem('ls_cart') || '[]').forEach(({id,qty})=>{
+      const p = PRODUCTS.find(x=>x.id===id);
+      if(p && p.stock > 0) cart[id] = {product:p, qty:Math.min(qty, p.stock)};
+    });
+  }catch(e){}
+}
+
+// ── RENDER PRODUCTS ──
+function matchesFilter(p){
+  if(recommendedIds) return recommendedIds.includes(p.id);
+  const catOk = currentFilter==='all' || p.category===currentFilter ||
+    (currentFilter==='disease' && p.disease) || (currentFilter==='wishlist' && wishlist.has(p.id));
+  const searchOk = !searchTerm || [p.name,p.hindi,p.desc,p.category,p.disease]
+    .some(v => (v||'').toLowerCase().includes(searchTerm));
+  return catOk && searchOk;
+}
+
+function productCard(p){
+  const inCart = cart[p.id] && cart[p.id].qty > 0;
+  const stars = '⭐'.repeat(Math.round(p.rating));
+  const out = p.stock < 1;
+  const badgeCls = (p.badge==='Organic'||p.badge==='New') ? 'new' : '';
+  const reco = recommendedIds ? '🔬 Recommended' : (p.disease ? '🔬 Disease Linked' : '');
+  const diseaseBadge = reco ? `<div style="position:absolute;bottom:8px;left:8px;background:rgba(239,68,68,.9);color:#fff;padding:.15rem .5rem;border-radius:10px;font-size:.65rem;font-weight:700">${reco}</div>` : '';
+  const img = p.image_url ? `<img src="${esc(p.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(p.icon);
+  const stockNote = out ? '<div style="color:#c0392b;font-size:.75rem;font-weight:700;margin-bottom:.4rem">Out of stock</div>'
+    : (p.stock <= 10 ? `<div style="color:#b45309;font-size:.75rem;font-weight:600;margin-bottom:.4rem">Only ${p.stock} left</div>` : '');
+  return `
+  <div class="product-card" data-id="${p.id}" style="${out?'opacity:.75':''}">
+    <div class="product-img">
+      ${img}
+      ${p.badge ? `<span class="product-badge ${badgeCls}">${esc(p.badge)}</span>` : ''}
+      <button onclick="toggleWish(${p.id},event)" title="Save" style="position:absolute;top:8px;left:8px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:32px;height:32px;font-size:1rem;cursor:pointer">${wishlist.has(p.id)?'❤️':'🤍'}</button>
+      ${diseaseBadge}
+    </div>
+    <div class="product-body">
+      <div class="product-category">${esc(p.category.toUpperCase())}</div>
+      <div class="product-name">${esc(p.name)}</div>
+      <div style="font-size:.75rem;color:var(--g5);margin-bottom:.2rem">${esc(p.hindi)} • ${esc(p.unit)}</div>
+      <div class="product-rating"><span class="stars">${stars}</span> <span>${p.rating} (${p.reviews})</span></div>
+      <div class="product-desc">${esc(p.desc)}</div>
+      <div class="product-price-row">
+        <div><span class="product-price">₹${p.price}</span><span class="product-mrp">₹${p.mrp}</span></div>
+        ${p.discount ? `<span class="product-discount">-${p.discount}%</span>` : ''}
+      </div>
+      ${stockNote}
+      <button class="add-to-cart ${inCart?'added':''}" ${out?'disabled style="background:#cfd8dc;cursor:not-allowed"':''} onclick="addToCart(${p.id},event)">
+        ${out ? '❌ Out of Stock' : (inCart ? '✅ Added to Cart' : '🛒 Cart में जोड़ें')}
+      </button>
+    </div>
+  </div>`;
+}
+
+function renderProducts(){
+  const grid = document.getElementById('products-grid');
+  const filtered = PRODUCTS.filter(matchesFilter);
+  if(!filtered.length){
+    const msg = currentFilter==='wishlist' && !LOGGED_IN ? 'Saved products देखने के लिए Login करें।' : 'कोई product नहीं मिला। दूसरा keyword try करें।';
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--txt3)"><div style="font-size:3rem">🔍</div><p>${msg}</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(productCard).join('') +
+    (recommendedIds ? `<div style="grid-column:1/-1;text-align:center;padding:1.5rem 0"><button onclick="clearDetectionFilter()" style="background:var(--g5);color:#fff;border:none;padding:.65rem 2rem;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:600;cursor:pointer">सभी Products देखें →</button></div>` : '');
+}
+
+function toggleWish(id, e){
+  e && e.stopPropagation();
+  if(!LOGGED_IN){ location.href = '/login?next=/shop'; return; }
+  fetch('/api/wishlist/' + id, {method:'POST'}).then(r=>r.json()).then(d=>{
+    if(d.wishlisted) wishlist.add(id); else wishlist.delete(id);
+    renderProducts();
+  });
+}
+
+// ── FILTER ──
+function filterByCategory(btn, cat){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = cat;
+  renderProducts();
+}
+function filterProducts(){
+  searchTerm = document.getElementById('search-input').value.toLowerCase();
+  renderProducts();
+}
+
+// ── CART ──
+function addToCart(id, e){
+  e && e.stopPropagation();
+  const prod = PRODUCTS.find(p=>p.id===id);
+  if(!prod || prod.stock < 1) return;
+  const cur = cart[id] ? cart[id].qty : 0;
+  if(cur >= prod.stock){ alert(`सिर्फ ${prod.stock} उपलब्ध हैं।`); return; }
+  cart[id] = {product: prod, qty: cur + 1};
+  updateCartUI();
+  renderProducts();
+  openCart();
+}
+
+function updateCartQty(id, delta){
+  if(!cart[id]) return;
+  const next = cart[id].qty + delta;
+  if(next > cart[id].product.stock){ alert(`सिर्फ ${cart[id].product.stock} उपलब्ध हैं।`); return; }
+  if(next <= 0) delete cart[id]; else cart[id].qty = next;
+  updateCartUI();
+  renderProducts();
+}
+
+function removeFromCart(id){
+  delete cart[id];
+  updateCartUI();
+  renderProducts();
+}
+
+function updateCartUI(){
+  saveCart();
+  const items = Object.values(cart);
+  const totalQty = items.reduce((a,b)=>a+b.qty,0);
+  const totalPrice = items.reduce((a,b)=>a+b.product.price*b.qty,0);
+
+  // Badge
+  const badge = document.getElementById('cart-badge');
+  badge.style.display = totalQty>0 ? 'flex' : 'none';
+  badge.textContent = totalQty;
+
+  // Sidebar items
+  const container = document.getElementById('cart-items');
+  if(!items.length){
+    container.innerHTML = '<div class="cart-empty"><span class="cart-empty-icon">🛒</span><p>Cart खाली है।<br>Products जोड़ें!</p></div>';
+    document.getElementById('cart-footer').style.display = 'none';
+    return;
+  }
+
+  container.innerHTML = items.map(({product:p, qty})=>`
+    <div class="cart-item">
+      <div class="cart-item-icon">${p.icon}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${p.name}</div>
+        <div style="font-size:.73rem;color:var(--txt3)">${p.unit}</div>
+        <div class="cart-item-price">₹${p.price} × ${qty} = ₹${p.price*qty}</div>
+        <div class="cart-item-controls">
+          <button class="qty-btn" onclick="updateCartQty(${p.id},-1)">−</button>
+          <span class="qty-display">${qty}</span>
+          <button class="qty-btn" onclick="updateCartQty(${p.id},1)">+</button>
+          <button class="remove-item" onclick="removeFromCart(${p.id})">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('cart-footer').style.display = 'block';
+  document.getElementById('cart-total').textContent = '₹'+totalPrice;
+}
+
+function openCart(){
+  document.getElementById('cart-sidebar').classList.add('open');
+  document.getElementById('cart-overlay').classList.add('show');
+}
+function closeCart(){
+  document.getElementById('cart-sidebar').classList.remove('open');
+  document.getElementById('cart-overlay').classList.remove('show');
+}
+
+// ── CHECKOUT ──
+function totals(){
+  const items = Object.values(cart);
+  const subtotal = items.reduce((a,b)=>a+b.product.price*b.qty,0);
+  const delivery = subtotal >= FREE_ABOVE ? 0 : DELIVERY_FEE;
+  return {items, subtotal, delivery, total: subtotal + delivery};
+}
+
+function openCheckout(){
+  if(!LOGGED_IN){ location.href = '/login?next=/shop'; return; }
+  closeCart();
+  const {items, delivery, total} = totals();
+  if(!items.length) return;
+  document.getElementById('order-summary').innerHTML = `
+    <div class="order-summary-title">Order Summary</div>
+    ${items.map(({product:p,qty})=>`<div class="order-line"><span>${esc(p.icon)} ${esc(p.name)} ×${qty}</span><span>₹${p.price*qty}</span></div>`).join('')}
+    <div class="order-line"><span>Delivery</span><span>${delivery===0?'<span style="color:var(--g5)">FREE 🎉</span>':'₹'+delivery}</span></div>
+    <div class="order-line total"><span>Total</span><span>₹${total}</span></div>`;
+  document.getElementById('checkout-modal').classList.add('show');
+  document.getElementById('checkout-content').style.display = 'block';
+}
+
+function closeCheckout(){
+  document.getElementById('checkout-modal').classList.remove('show');
+  // restore the form if the success screen replaced it
+  if(CHECKOUT_HTML && !document.getElementById('ord-name')){
+    document.getElementById('checkout-content').innerHTML = CHECKOUT_HTML;
+  }
+}
+
+function showSuccess(d){
+  cart = {};
+  updateCartUI();
+  loadProducts();   // stock changed
+  const online = d.payment !== 'cod';
+  document.getElementById('checkout-modal').classList.add('show');
+  document.getElementById('checkout-content').style.display = 'block';
+  document.getElementById('checkout-content').innerHTML = `
+    <div class="order-success">
+      <span class="order-success-icon">🎉</span>
+      <h3>Order Placed! धन्यवाद!</h3>
+      <div class="order-id">Order ID: ${esc(d.order_id)}</div>
+      <p>आपका order confirm हो गया। कुल: <strong>₹${d.total}</strong><br>
+      <strong>${online ? 'Payment received ✅' : 'Cash on Delivery'}</strong> — 3-7 working days में delivery होगी।<br><br>
+      <a href="/orders" style="color:var(--g6);font-weight:600">📦 My Orders में status देखें</a><br>
+      📞 Kisan Call Centre: <strong>1800-180-1551</strong></p>
+      <button class="modal-btn primary" style="margin-top:1rem;width:100%" onclick="closeCheckout()">✅ ठीक है</button>
+    </div>`;
+}
+
+function postJSON(url, body){
+  return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+    .then(r => r.json().then(d => ({ok:r.ok, status:r.status, d})));
+}
+
+// Demo payment: used automatically when Razorpay keys are not configured on the server
+async function demoPay(o){
+  if(confirm(`🧪 Demo Payment\n\nOrder ${o.order_id}\nAmount: ₹${o.total}\n\n(Razorpay keys set नहीं हैं, इसलिए यह test mode है।) Pay करें?`)){
+    const {ok, d} = await postJSON('/api/payment/verify', {order_id:o.order_id, demo:true});
+    if(ok) showSuccess(o); else alert(d.error || 'Payment failed');
+  } else {
+    await postJSON('/api/payment/cancel', {order_id:o.order_id});
+    alert('Payment cancel हुआ। Order रद्द कर दिया गया।');
+    loadProducts();
+  }
+}
+
+function loadRazorpay(){
+  return new Promise((resolve, reject)=>{
+    if(window.Razorpay) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+async function razorpayPay(o, who){
+  try{ await loadRazorpay(); }
+  catch(e){
+    await postJSON('/api/payment/cancel', {order_id:o.order_id});
+    alert('Payment window load नहीं हुई। इंटरनेट check करें या COD चुनें।');
+    loadProducts(); return;
+  }
+  let paid = false;
+  const rzp = new Razorpay({
+    key: o.razorpay_key, amount: o.amount_paise, currency: 'INR',
+    name: 'Kisan Shop', description: 'Order ' + o.order_id, order_id: o.razorpay_order_id,
+    prefill: {name: who.name, contact: who.phone},
+    theme: {color: '#2d7a37'},
+    handler: async resp => {
+      paid = true;
+      const {ok, d} = await postJSON('/api/payment/verify', {
+        order_id: o.order_id,
+        razorpay_payment_id: resp.razorpay_payment_id,
+        razorpay_signature: resp.razorpay_signature
+      });
+      if(ok) showSuccess(o); else alert(d.error || 'Payment verify नहीं हुआ। Support से संपर्क करें।');
+    },
+    modal: {ondismiss: async () => {
+      if(!paid){ await postJSON('/api/payment/cancel', {order_id:o.order_id}); loadProducts(); }
+    }}
+  });
+  rzp.open();
+}
+
+let placing = false;
+async function placeOrder(){
+  if(placing) return;
+  const name  = document.getElementById('ord-name').value.trim();
+  const phone = document.getElementById('ord-phone').value.trim();
+  const addr  = document.getElementById('ord-addr').value.trim();
+  const pin   = document.getElementById('ord-pin').value.trim();
+  if(!name||!phone||!addr||!pin){ alert('कृपया सभी जानकारी भरें।'); return; }
+
+  const items = Object.values(cart).map(({product:p,qty})=>({id:p.id, qty}));
+  placing = true;
+  try{
+    // Server recalculates prices, stock and total. Nothing price-related is trusted from the browser.
+    const {ok, status, d} = await postJSON('/api/order', {
+      name, phone, address: addr, pincode: pin,
+      payment: document.getElementById('ord-payment').value, items
+    });
+    if(status === 401){ location.href = '/login?next=/shop'; return; }
+    if(!ok){ alert(d.error || 'Order नहीं हो पाया।'); if(d.stock_issue) loadProducts(); return; }
+    if(d.requires_payment){
+      closeCheckout();
+      if(d.demo) await demoPay(d); else await razorpayPay(d, {name, phone});
+    } else {
+      showSuccess(d);
+    }
+  }catch(e){
+    alert('Network error. दोबारा कोशिश करें।');
+  }finally{
+    placing = false;
+  }
+}
+
+// ── DETECTION-BASED RECOMMENDATION ──
+// Arriving from a scan: /shop?disease=Apple___Apple_scab  → server returns linked products
+async function initDetectionFilter(){
+  const banner = document.getElementById('detection-banner');
+  const disease = new URLSearchParams(location.search).get('disease');
+  if(!disease){ if(banner) banner.style.display = 'none'; return; }
+  try{
+    const d = await (await fetch('/api/recommend?disease=' + encodeURIComponent(disease))).json();
+    if(d.products.length){
+      recommendedIds = d.products.map(p=>p.id);
+      if(banner){
+        banner.style.display = 'flex';
+        document.getElementById('detection-disease-name').textContent =
+          'Showing products recommended for: ' + disease.replace(/___/g,' — ').replace(/_/g,' ');
+      }
+      renderProducts();
+    } else if(banner){ banner.style.display = 'none'; }
+  }catch(e){ if(banner) banner.style.display = 'none'; }
+}
+
+function clearDetectionFilter(){
+  recommendedIds = null;
+  const banner = document.getElementById('detection-banner');
+  if(banner) banner.style.display = 'none';
+  history.replaceState(null,'','/shop');
+  renderProducts();
+}
+
+// ── LOAD + INIT ──
+async function loadProducts(){
+  const d = await (await fetch('/api/products')).json();
+  PRODUCTS = d.products;
+  FREE_ABOVE = d.free_delivery_above;
+  DELIVERY_FEE = d.delivery_fee;
+  // refresh cart against latest prices / stock
+  Object.keys(cart).forEach(id=>{
+    const p = PRODUCTS.find(x=>x.id==id);
+    if(!p || p.stock < 1) delete cart[id];
+    else { cart[id].product = p; cart[id].qty = Math.min(cart[id].qty, p.stock); }
+  });
+  updateCartUI();
+  renderProducts();
+}
+
+(async function init(){
+  CHECKOUT_HTML = document.getElementById('checkout-content').innerHTML;
+  document.getElementById('products-grid').innerHTML =
+    '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--txt3)">Loading products…</div>';
+  try{
+    await loadProducts();
+    loadSavedCart();
+    updateCartUI();
+    if(LOGGED_IN){
+      const w = await (await fetch('/api/wishlist')).json();
+      wishlist = new Set(w.ids);
+    }
+    renderProducts();
+    await initDetectionFilter();
+  }catch(e){
+    document.getElementById('products-grid').innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#c0392b">Products load नहीं हुए। Page refresh करें।</div>';
+  }
+})();
+</script>
+{% endblock %}

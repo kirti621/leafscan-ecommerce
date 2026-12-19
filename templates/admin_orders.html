@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Manage Orders{% endblock %}
+{% block extra_css %}
+<style>
+.ao-table{width:100%;border-collapse:collapse;font-size:.83rem;background:var(--warm);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.ao-table th{text-align:left;padding:.7rem;background:var(--g1);color:var(--txt3);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.ao-table td{padding:.7rem;border-top:1px solid var(--border);vertical-align:top}
+.ao-items{font-size:.78rem;color:var(--txt2);line-height:1.5}
+.ao-select{padding:.3rem .5rem;border:1.5px solid var(--g3);border-radius:8px;font-family:'Outfit',sans-serif;background:var(--cream)}
+.wrap-x{overflow-x:auto}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="container" style="max-width:1200px">
+    <a href="/admin" style="font-size:.85rem;color:var(--g6);text-decoration:none">← Admin Dashboard</a>
+    <h1 style="font-family:'Fraunces',serif;font-size:2rem;color:var(--g9);margin:.4rem 0 1.2rem">📦 Orders</h1>
+    <div class="wrap-x">
+    <table class="ao-table">
+      <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr>
+      {% for o in orders %}
+      <tr>
+        <td><strong>#{{ o.order_id }}</strong><br><span style="color:var(--txt3)">{{ o.created[:16] }}</span></td>
+        <td>{{ o.name }}<br>📞 {{ o.phone }}<br><span style="color:var(--txt3)">{{ o.address }}, {{ o.pincode }}</span><br><span style="color:var(--txt3)">user: {{ o.username or '—' }}</span></td>
+        <td class="ao-items">{% for it in o.lines %}{{ it.name }} × {{ it.qty }}<br>{% endfor %}</td>
+        <td><strong>₹{{ '%.0f'|format(o.total) }}</strong></td>
+        <td>{{ o.payment|upper }}<br><span style="color:var(--txt3)">{{ o.payment_status }}</span></td>
+        <td>
+          {% if o.status == 'Pending Payment' %}<span style="color:#3730a3;font-weight:600">Pending Payment</span>
+          {% else %}
+          <select class="ao-select" onchange="setStatus('{{ o.order_id }}', this)" {% if o.status == 'Cancelled' %}disabled{% endif %}>
+            {% for s in statuses %}<option {% if s == o.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--txt3)">No orders yet.</td></tr>
+      {% endfor %}
+    </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function setStatus(id, sel){
+  const prev = sel.dataset.prev || sel.querySelector('[selected]')?.value;
+  fetch('/admin/api/orders/' + id + '/status', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status: sel.value})
+  }).then(r => r.json().then(d => ({ok:r.ok, d}))).then(({ok,d}) => {
+    if(!ok){ alert(d.error || 'Update failed'); location.reload(); }
+    else if(sel.value === 'Cancelled') location.reload();
+  });
+}
+</script>
+{% endblock %}

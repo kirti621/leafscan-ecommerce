@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Manage Products{% endblock %}
+{% block extra_css %}
+<style>
+.ap-table{width:100%;border-collapse:collapse;font-size:.83rem;background:var(--warm);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.ap-table th{text-align:left;padding:.7rem;background:var(--g1);color:var(--txt3);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.ap-table td{padding:.6rem .7rem;border-top:1px solid var(--border);vertical-align:middle}
+.ap-table tr.inactive td{opacity:.5}
+.ap-thumb{width:38px;height:38px;border-radius:8px;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:1.3rem;overflow:hidden}
+.ap-thumb img{width:100%;height:100%;object-fit:cover}
+.low{color:#c0392b;font-weight:700}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:600;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-bg.show{display:flex}
+.pm{background:var(--warm);border-radius:18px;padding:1.6rem;width:min(560px,100%);max-height:92vh;overflow-y:auto}
+.pm h3{font-family:'Fraunces',serif;color:var(--g9);margin-bottom:1rem}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.fg{margin-bottom:.8rem}
+.fg label{display:block;font-size:.75rem;font-weight:600;color:var(--txt2);margin-bottom:.25rem}
+.fg input,.fg select,.fg textarea{width:100%;padding:.55rem .75rem;border:1.5px solid var(--g2);border-radius:9px;font-family:'Outfit',sans-serif;font-size:.86rem;background:var(--cream)}
+.wrap-x{overflow-x:auto}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="container" style="max-width:1200px">
+    <a href="/admin" style="font-size:.85rem;color:var(--g6);text-decoration:none">← Admin Dashboard</a>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin:.4rem 0 1.2rem">
+      <h1 style="font-family:'Fraunces',serif;font-size:2rem;color:var(--g9)">🌿 Products</h1>
+      <button class="btn btn-primary" onclick="openForm()">＋ Add Product</button>
+    </div>
+    <div class="wrap-x">
+    <table class="ap-table">
+      <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Linked diseases</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <form class="pm" id="pform" onsubmit="save(event)">
+    <h3 id="ptitle">Add Product</h3>
+    <div class="fr">
+      <div class="fg"><label>Name *</label><input name="name" required></div>
+      <div class="fg"><label>हिंदी नाम</label><input name="hindi"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Category *</label>
+        <select name="category" required>{% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+      <div class="fg"><label>Unit (e.g. 250g)</label><input name="unit"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Price ₹ *</label><input name="price" type="number" step="0.01" min="1" required></div>
+      <div class="fg"><label>MRP ₹ *</label><input name="mrp" type="number" step="0.01" min="1" required></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Stock *</label><input name="stock" type="number" min="0" value="50" required></div>
+      <div class="fg"><label>Badge (optional)</label><input name="badge" placeholder="Organic / New"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Icon (emoji)</label><input name="icon" placeholder="🌿"></div>
+      <div class="fg"><label>Image (png/jpg/webp)</label><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></div>
+    </div>
+    <div class="fg"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+    <div class="fg"><label>Disease names this product treats (comma separated, PlantVillage class names)</label>
+      <textarea name="diseases" rows="2" placeholder="Tomato___Early_blight, Potato___Early_blight"></textarea></div>
+    <div id="perr" style="color:#c0392b;font-size:.82rem;margin-bottom:.6rem"></div>
+    <div style="display:flex;gap:.6rem;justify-content:flex-end">
+      <button type="button" class="btn btn-outline" onclick="closeForm()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let products = [], editingId = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function load(){
+  fetch('/admin/api/products').then(r=>r.json()).then(d=>{ products = d.products; render(); });
+}
+function render(){
+  document.getElementById('rows').innerHTML = products.map(p => `
+    <tr class="${p.active ? '' : 'inactive'}">
+      <td><div class="ap-thumb">${p.image_url ? `<img src="${esc(p.image_url)}">` : esc(p.icon)}</div></td>
+      <td><strong>${esc(p.name)}</strong><br><span style="color:var(--txt3)">${esc(p.hindi)} ${esc(p.unit)}</span></td>
+      <td>${esc(p.category)}</td>
+      <td>₹${p.price} <span style="color:var(--txt3);text-decoration:line-through">₹${p.mrp}</span></td>
+      <td class="${p.stock <= 10 ? 'low' : ''}">${p.stock}</td>
+      <td style="max-width:220px;font-size:.76rem;color:var(--txt2)">${esc(p.disease)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-outline" style="padding:.25rem .7rem;font-size:.75rem" onclick="openForm(${p.id})">Edit</button>
+        <button class="btn btn-outline" style="padding:.25rem .7rem;font-size:.75rem" onclick="toggle(${p.id})">${p.active ? 'Hide' : 'Show'}</button>
+      </td>
+    </tr>`).join('');
+}
+function openForm(id){
+  editingId = id || null;
+  const f = document.getElementById('pform'); f.reset();
+  document.getElementById('perr').textContent = '';
+  document.getElementById('ptitle').textContent = id ? 'Edit Product' : 'Add Product';
+  if(id){
+    const p = products.find(x => x.id === id);
+    for(const k of ['name','hindi','category','unit','price','mrp','stock','badge','icon']) if(f[k]) f[k].value = p[k] ?? '';
+    f.description.value = p.desc || '';
+    f.diseases.value = p.disease || '';
+  }
+  document.getElementById('modal').classList.add('show');
+}
+function closeForm(){ document.getElementById('modal').classList.remove('show'); }
+function save(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  fetch(editingId ? '/admin/api/products/' + editingId : '/admin/api/products', {method:'POST', body: fd})
+    .then(r => r.json().then(d => ({ok:r.ok, d})))
+    .then(({ok,d}) => { if(ok){ closeForm(); load(); } else document.getElementById('perr').textContent = d.error || 'Save failed'; });
+}
+function toggle(id){ fetch('/admin/api/products/' + id + '/toggle', {method:'POST'}).then(load); }
+load();
+</script>
+{% endblock %}

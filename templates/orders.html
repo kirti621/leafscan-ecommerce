@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}My Orders{% endblock %}
+{% block extra_css %}
+<style>
+.order-card{background:var(--warm);border:1px solid var(--border);border-radius:16px;padding:1.3rem 1.5rem;margin-bottom:1.2rem;box-shadow:var(--shadow)}
+.order-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.order-id{font-family:'Fraunces',serif;font-size:1.05rem;color:var(--g9);font-weight:700}
+.order-date{font-size:.78rem;color:var(--txt3)}
+.status-pill{padding:.25rem .8rem;border-radius:99px;font-size:.75rem;font-weight:700}
+.st-Confirmed,.st-Packed,.st-Shipped{background:#fef3c7;color:#92400e}
+.st-Delivered{background:var(--g2);color:var(--g8)}
+.st-Cancelled{background:#fee2e2;color:#991b1b}
+.st-Pending{background:#e0e7ff;color:#3730a3}
+.track{display:flex;align-items:center;margin:.4rem 0 1.1rem}
+.track-step{flex:1;text-align:center;font-size:.7rem;color:var(--txt3);position:relative}
+.track-dot{width:14px;height:14px;border-radius:50%;background:var(--g2);margin:0 auto .3rem;position:relative;z-index:1}
+.track-step.done .track-dot{background:var(--g5)}
+.track-step.done{color:var(--g7);font-weight:600}
+.track-step:not(:last-child)::after{content:'';position:absolute;top:6px;left:50%;width:100%;height:2px;background:var(--g2)}
+.track-step.done:not(:last-child)::after{background:var(--g5)}
+.item-line{display:flex;justify-content:space-between;font-size:.86rem;padding:.35rem 0;border-bottom:1px dashed var(--border)}
+.order-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;font-size:.84rem;color:var(--txt2)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="container" style="max-width:800px">
+    <div class="section-tag">📦 Orders</div>
+    <h1 style="font-family:'Fraunces',serif;font-size:2rem;color:var(--g9);margin:.5rem 0 1.5rem">My Orders</h1>
+
+    {% if not orders %}
+      <div style="text-align:center;padding:3rem 1rem;color:var(--txt3)">
+        <div style="font-size:3.5rem">🛒</div>
+        <p style="margin:.6rem 0 1.2rem">अभी तक कोई order नहीं है।</p>
+        <a href="/shop" class="btn btn-primary">Shop पर जाएं</a>
+      </div>
+    {% endif %}
+
+    {% for o in orders %}
+    <div class="order-card" id="o-{{ o.order_id }}">
+      <div class="order-top">
+        <div>
+          <div class="order-id">#{{ o.order_id }}</div>
+          <div class="order-date">{{ o.created[:16] }}</div>
+        </div>
+        <span class="status-pill st-{{ o.status.split(' ')[0] }}">{{ o.status }}</span>
+      </div>
+
+      {% if o.status != 'Cancelled' and o.status != 'Pending Payment' %}
+      {% set idx = statuses.index(o.status) %}
+      <div class="track">
+        {% for s in statuses %}
+        <div class="track-step {% if loop.index0 <= idx %}done{% endif %}"><div class="track-dot"></div>{{ s }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% for it in o.lines %}
+      <div class="item-line"><span>{{ it.name }} × {{ it.qty }}</span><span>₹{{ '%.0f'|format(it.price * it.qty) }}</span></div>
+      {% endfor %}
+      <div class="item-line"><span>Delivery</span><span>{% if o.delivery_fee %}₹{{ '%.0f'|format(o.delivery_fee) }}{% else %}FREE{% endif %}</span></div>
+
+      <div class="order-foot">
+        <div>
+          💳 {{ o.payment|upper }} · {{ o.payment_status }}<br>
+          📍 {{ o.address }}, {{ o.pincode }}
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--g7)">₹{{ '%.0f'|format(o.total) }}</div>
+          {% if o.status in ['Confirmed', 'Pending Payment'] %}
+          <button class="btn btn-outline" style="padding:.3rem .9rem;font-size:.78rem;margin-top:.4rem" onclick="cancelOrder('{{ o.order_id }}')">Cancel order</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function cancelOrder(id){
+  if(!confirm('Order ' + id + ' cancel करें?')) return;
+  fetch('/api/orders/' + id + '/cancel', {method:'POST'})
+    .then(r => r.json().then(d => ({ok:r.ok, d})))
+    .then(({ok,d}) => { if(ok) location.reload(); else alert(d.error || 'Cancel नहीं हो पाया'); });
+}
+</script>
+{% endblock %}
